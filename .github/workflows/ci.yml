@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  build:
+    name: NASM build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install nasm and binutils
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nasm binutils
+
+      - name: Assemble
+        run: nasm -f elf64 chacha.asm -o chacha.o
+
+      - name: Link
+        run: ld -o chacha chacha.o
+
+      - name: Strip and verify
+        run: |
+          strip chacha
+          ls -la chacha
+          file chacha
+          test -x chacha
