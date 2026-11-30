@@ -1,10 +1,17 @@
-name: Basic CI
+name: NASM CI
 on:
   push:
-    branches: [ main, master ]
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
 jobs:
-  verify:
+  assemble:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - run: echo "Repository verified successfully"
+      - run: sudo apt-get update && sudo apt-get install -y nasm binutils
+      - name: Assemble and link
+        run: nasm -Wall -f elf64 chacha.asm -o /tmp/chacha.o && ld -o /tmp/chacha /tmp/chacha.o
