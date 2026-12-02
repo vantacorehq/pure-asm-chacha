@@ -103,12 +103,15 @@ chacha20_block:
     dec r8d
     jnz .rounds
 
+    lea rdi, [work]
+    lea rdx, [state]
+    lea r9, [block]
     xor esi, esi
     mov ecx, 16
 .add_original:
-    mov eax, [work + rsi*4]
-    add eax, [state + rsi*4]
-    mov [block + rsi*4], eax
+    mov eax, [rdi + rsi*4]
+    add eax, [rdx + rsi*4]
+    mov [r9 + rsi*4], eax
     inc esi
     loop .add_original
 
@@ -361,7 +364,8 @@ _start:
     cmp rcx, rax
     cmova rcx, rax
 
-    lea rsi, [buf + rbx]
+    lea rsi, [buf]
+    add rsi, rbx
     lea rdi, [block]
     xor edx, edx
 .xor_bytes:
