@@ -8,7 +8,7 @@ import sys
 import tempfile
 import unittest
 
-BINARY = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path("./chacha").resolve()
+BINARY = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else Path("./chacha").resolve()
 
 
 class ChaChaCliTests(unittest.TestCase):
