@@ -2,6 +2,7 @@
 """Black-box tests for the NASM ChaCha20 command-line program."""
 
 from pathlib import Path
+import hashlib
 import subprocess
 import sys
 import tempfile
@@ -17,7 +18,8 @@ class ChaChaCliTests(unittest.TestCase):
         self.key = self.root / "key.bin"
         self.nonce = self.root / "nonce.bin"
         self.key.write_bytes(bytes(range(32)))
-        self.nonce.write_bytes(bytes.fromhex("000000090000004a00000000"))
+        nonce = hashlib.sha256(self.id().encode("utf-8")).digest()[:12]
+        self.nonce.write_bytes(nonce)
 
     def tearDown(self):
         self.temp.cleanup()
@@ -34,6 +36,7 @@ class ChaChaCliTests(unittest.TestCase):
         plain = self.root / "plain.bin"
         encrypted = self.root / "encrypted.bin"
         recovered = self.root / "recovered.bin"
+        self.nonce.write_bytes(bytes.fromhex("000000090000004a00000000"))
         plain.write_bytes(bytes(64))
 
         result = self.run_tool("e", plain, encrypted)
@@ -95,6 +98,21 @@ class ChaChaCliTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(output.read_bytes(), b"keep this file")
 
+    def test_same_input_and_output_is_rejected_without_data_loss(self):
+        source = self.root / "same.bin"
+        original = b"do not truncate this input"
+        source.write_bytes(original)
+        result = self.run_tool("e", source, source)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(source.read_bytes(), original)
+
+    def test_output_permissions_are_private(self):
+        plain = self.root / "plain.bin"
+        encrypted = self.root / "private.enc"
+        plain.write_bytes(b"permission test")
+        result = self.run_tool("e", plain, encrypted)
+        self.assertEqual(result.returncode, 0, result.stderr.decode(errors="replace"))
+        self.assertEqual(encrypted.stat().st_mode & 0o777, 0o600)
     def test_rejects_unknown_mode(self):
         plain = self.root / "plain.bin"
         output = self.root / "bad-mode.enc"
