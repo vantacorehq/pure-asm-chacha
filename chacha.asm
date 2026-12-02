@@ -14,7 +14,7 @@
 ; This is raw ChaCha20, NOT ChaCha20-Poly1305: it provides no authentication.
 
 BITS 64
-DEFAULT REL
+DEFAULT ABS
 
 section .bss
     key                 resb 32
