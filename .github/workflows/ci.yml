@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y nasm binutils
       - name: Assemble and link
         run: nasm -Wall -f elf64 chacha.asm -o /tmp/chacha.o && ld -o /tmp/chacha /tmp/chacha.o
