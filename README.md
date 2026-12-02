@@ -1,57 +1,57 @@
 <p align="center">
   <img src="https://img.shields.io/badge/LANGUAGE-x86_64%20NASM-000000?style=for-the-badge" alt="Language">
-  <img src="https://img.shields.io/badge/DEPENDENCIES-ZERO-333333?style=for-the-badge" alt="Deps">
-  <img src="https://img.shields.io/badge/BINARY-~4KB-FFFFFF?style=for-the-badge" alt="Size">
+  <img src="https://img.shields.io/badge/DEPENDENCIES-ZERO-333333?style=for-the-badge" alt="Dependencies">
+  <img src="https://img.shields.io/badge/PLATFORM-Linux%20x86__64-555555?style=for-the-badge" alt="Platform">
 </p>
 
 # pure-asm-chacha
 
-**Ultra-compact x86_64 NASM ChaCha20 file encryptor.**  
-Pure metal. No libc. No abstractions. Direct syscalls + registers only.
+A complete x86_64 NASM implementation of the IETF ChaCha20 block function and a small streaming file transform. Linux syscalls only; no libc or external runtime.
 
-## Why this is hardcore
+## Important security limitation
 
-- No variables, no types, no standard libraries.
-- Only registers (`rax`, `rdi`, `rsi`, `rdx`…), stack, and Linux `syscall`.
-- ChaCha20 quarter-round + block function written by hand in assembly.
-- Binary size typically under 5 KB after `strip`.
+This is **raw ChaCha20, not ChaCha20-Poly1305**. It does not authenticate ciphertext, detect modification, or protect file metadata. Do not use it to protect sensitive or production data. It is a low-level implementation and interoperability exercise, not a production file-encryption product.
 
-## Features
+The program does not generate keys or nonces. A 96-bit nonce must never be reused with the same key. The counter starts at 1 and the program refuses to continue if the 32-bit counter would wrap.
 
-- Encrypt / decrypt any file with a 256-bit key + 96-bit nonce
-- Counter mode (IETF ChaCha20 / RFC 8439)
-- Streaming (low memory)
-- Fully position-independent, pure Linux x86_64
+## Implementation
+
+- Full 20-round IETF ChaCha20 block function (10 column/diagonal double rounds).
+- 256-bit key, 96-bit nonce, 32-bit block counter.
+- 4 KiB input buffer; non-final reads are filled so chunk boundaries remain 64-byte aligned.
+- Handles short reads, short writes and `EINTR`.
+- Requires exact 32-byte key and 12-byte nonce files.
+- Creates output files exclusively with mode `0600`; existing output files are never overwritten.
+- Calls `fsync` before reporting success and removes partial output on an I/O failure.
+- Wipes key, nonce, state, keystream and I/O buffers before exit.
 
 ## Build
 
 ```bash
-nasm -f elf64 chacha.asm -o chacha.o
-ld -o chacha chacha.o
-strip chacha
+nasm -Wall -Werror -f elf64 chacha.asm -o chacha.o
+ld -z noexecstack -o chacha chacha.o
 ```
 
 ## Usage
 
 ```bash
-# Encrypt
 ./chacha e key.bin nonce.bin input.dat output.enc
-
-# Decrypt (same key + nonce)
 ./chacha d key.bin nonce.bin output.enc recovered.dat
 ```
 
-- `key.bin`   — exactly 32 bytes
-- `nonce.bin` — exactly 12 bytes
+The output path must not already exist. Use a fresh output path for each run.
 
-## Guarantees
+Exit codes: `0` success, `1` I/O or input validation failure, `2` invalid command-line usage.
 
-| Property          | Guarantee                                      |
-|-------------------|------------------------------------------------|
-| Dependencies      | Zero (no libc, no CRT)                         |
-| Correctness       | ChaCha20 IETF RFC 8439                         |
-| Binary size       | Few kilobytes after `strip`                    |
-| Syscalls only     | `open`, `read`, `write`, `close`, `exit`       |
+## Verification
+
+The test suite checks the RFC 8439 block-function vector, multi-chunk round trips, empty input, exact key/nonce lengths, invalid modes, and refusal to overwrite an existing output.
+
+```bash
+python3 test_chacha.py ./chacha
+```
+
+The RFC vector is a correctness check for the ChaCha20 primitive. It does not make this unauthenticated file format suitable for protecting real data.
 
 ## License
 
