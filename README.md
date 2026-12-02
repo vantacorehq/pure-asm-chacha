@@ -28,8 +28,8 @@ The program does not generate keys or nonces. A 96-bit nonce must never be reuse
 ## Build
 
 ```bash
-nasm -Wall -Werror -f elf64 chacha.asm -o chacha.o
-ld -z noexecstack -o chacha chacha.o
+nasm -Wall -w-reloc-rel-dword -Werror -f elf64 chacha.asm -o chacha.o
+ld -no-pie -z noexecstack -o chacha chacha.o
 ```
 
 ## Usage
