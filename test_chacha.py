@@ -3,12 +3,13 @@
 
 from pathlib import Path
 import hashlib
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
 
-BINARY = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else Path("./chacha").resolve()
+BINARY = Path(os.environ.get("CHACHA_BIN", "./chacha")).resolve()
 
 
 class ChaChaCliTests(unittest.TestCase):
@@ -124,5 +125,6 @@ class ChaChaCliTests(unittest.TestCase):
 
 if __name__ == "__main__":
     if len(sys.argv) > 1:
-        sys.argv = [sys.argv[0]]
+        BINARY = Path(sys.argv[1]).resolve()
+    sys.argv = [sys.argv[0]]
     unittest.main()
